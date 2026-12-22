@@ -335,6 +335,24 @@
   },
   "components": {
     "schemas": {
+      "ALSSettings": {
+        "properties": {
+          "iterations": {
+            "type": "integer",
+            "title": "Iterations"
+          },
+          "regularization": {
+            "type": "number",
+            "title": "Regularization"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iterations",
+          "regularization"
+        ],
+        "title": "ALSSettings"
+      },
       "AnalyticsResponse": {
         "properties": {
           "events": {
@@ -427,6 +445,16 @@
           "backend": {
             "type": "string",
             "title": "Backend"
+          },
+          "params": {
+            "$ref": "#/components/schemas/ALSSettings"
+          },
+          "mean_metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RankingMetrics"
+            },
+            "type": "object",
+            "title": "Mean Metrics"
           }
         },
         "type": "object",
@@ -439,7 +467,9 @@
           "test",
           "metrics",
           "loss",
-          "backend"
+          "backend",
+          "params",
+          "mean_metrics"
         ],
         "title": "EvaluationResponse"
       },

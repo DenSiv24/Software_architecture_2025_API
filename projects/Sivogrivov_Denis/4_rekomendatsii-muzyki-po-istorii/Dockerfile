@@ -6,4 +6,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY artifacts/evaluation.json ./artifacts/evaluation.json
 COPY tests ./tests
+COPY scripts/smoke.py ./scripts/smoke.py
 CMD ["uvicorn","app.api:create_app","--factory","--host","0.0.0.0","--port","8000"]

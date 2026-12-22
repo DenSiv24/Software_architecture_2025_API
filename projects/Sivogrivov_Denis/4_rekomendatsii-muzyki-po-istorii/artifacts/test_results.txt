@@ -23,8 +23,16 @@ test_schema (test_project.ModelTests.test_schema) ... ok
 test_seen_excluded (test_project.ModelTests.test_seen_excluded) ... ok
 test_unique_and_ranked (test_project.ModelTests.test_unique_and_ranked) ... ok
 test_validation_dlq (test_project.ModelTests.test_validation_dlq) ... ok
+test_disjoint_targets (test_selection.SelectionTests.test_disjoint_targets) ... ok
+test_fast_validation_matches_serving (test_selection.SelectionTests.test_fast_validation_matches_serving) ... ok
+test_frozen_parameters (test_selection.SelectionTests.test_frozen_parameters) ... ok
+test_overlap_rejected (test_selection.SelectionTests.test_overlap_rejected) ... ok
+test_patience_and_best_checkpoint (test_selection.SelectionTests.test_patience_and_best_checkpoint) ... ok
+test_repeatable_metrics (test_selection.SelectionTests.test_repeatable_metrics) ... ok
+test_temporal_order (test_selection.SelectionTests.test_temporal_order) ... ok
+test_ties_choose_first (test_selection.SelectionTests.test_ties_choose_first) ... ok
 
 ----------------------------------------------------------------------
-Ran 21 tests in 1.183s
+Ran 29 tests in 5.763s
 
 OK

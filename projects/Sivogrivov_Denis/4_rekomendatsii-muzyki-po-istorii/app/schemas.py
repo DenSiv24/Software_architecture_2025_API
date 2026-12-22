@@ -60,6 +60,11 @@ class RankingMetrics(BaseModel):
     ndcg_at_10: float
     coverage: float
 
+# Configuration and aggregate measurements for the offline benchmark.
+class ALSSettings(BaseModel):
+    iterations: int
+    regularization: float
+
 class EvaluationResponse(BaseModel):
     seed: int
     users: int
@@ -70,6 +75,9 @@ class EvaluationResponse(BaseModel):
     metrics: dict[str, RankingMetrics]
     loss: list[float]
     backend: str
+    params: ALSSettings
+    mean_metrics: dict[str, RankingMetrics]
 
 class ErrorResponse(BaseModel):
     detail: str
+

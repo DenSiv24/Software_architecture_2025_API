@@ -50,7 +50,29 @@ draw('patterns.png',[
  ((9.5,6.2),(9.5,4.7),'вызывает',(10.1,5.45),'-'),
  ((4.45,1.45),(7.5,1.45),'сохраняет',(6,1.77),'-')],(9,4.8))
 m=json.loads((out/'evaluation.json').read_text())
-f,ax=plt.subplots(figsize=(8,3.35));ax.plot(range(1,13),m['loss'],marker='o',color='#3457bb',lw=2);ax.set(xlabel='Итерация ALS',ylabel='Значение функции потерь',xticks=range(1,13));ax.grid(alpha=.22);f.tight_layout();f.savefig(out/'training_curve.png',dpi=180);plt.close(f)
-f,ax=plt.subplots(figsize=(8,3.3)); keys=['precision_at_10','recall_at_10','ndcg_at_10'];x=range(3)
-a=[m['metrics']['popularity'][k]*100 for k in keys];b=[m['metrics']['als'][k]*100 for k in keys]
-p=ax.bar([i-.2 for i in x],a,width=.38,label='Популярность',color='#aab8ca');q=ax.bar([i+.2 for i in x],b,width=.38,label='ALS',color='#3457bb');ax.bar_label(p,fmt='%.2f',fontsize=9,padding=2);ax.bar_label(q,fmt='%.2f',fontsize=9,padding=2);ax.set(xticks=list(x),xticklabels=['Precision@10','Recall@10','NDCG@10'],ylabel='Значение, %',ylim=(0,51));ax.legend(loc='upper left');ax.grid(axis='y',alpha=.2);f.tight_layout();f.savefig(out/'metrics.png',dpi=180);plt.close(f)
+navy, teal, amber = '#214677', '#008379', '#bd5d19'
+fig, axes = plt.subplots(1,2,figsize=(10,3.3))
+for j, label in enumerate(['Потери на обучении', 'Recall@10 на валидации']):
+    ax = axes[j]
+    series = [r[j] for r in m['diagnostic']]
+    ax.plot(range(1,25), series, color=navy, marker='.', label='λ = 0,3')
+    if j:
+        curve = m['curves']['3.0']
+        ax.plot(range(1,len(curve)+1), [r['recall'] for r in curve], color=teal, marker='o',label='λ = 3')
+        ax.scatter(4,curve[3]['recall'],color=amber,s=55,zorder=4)
+        ax.legend(loc='lower right',frameon=False)
+    ax.set(title=label,xlabel='Итерация',xticks=[1,4,8,12,16,20,24])
+    ax.grid(alpha=.2)
+fig.tight_layout()
+fig.savefig(out/'training_curve.png',dpi=180)
+plt.close(fig)
+fig,ax=plt.subplots(figsize=(9,3.1))
+for i,(key,name,col) in enumerate([('popularity','Популярность','#8898af'),('original','Исходная ALS',navy),('als','Настроенная ALS',teal),('genre','По жанру',amber)]):
+    vals=[r['metrics'][key]['recall_at_10']*100 for r in m['holdout']]
+    ax.barh(i,sum(vals)/len(vals),color=col,height=.5)
+    ax.scatter(vals,[i]*len(vals),facecolor='white',edgecolor=col,s=27,zorder=4)
+    ax.text(64,i,f'{sum(vals)/len(vals):.2f} %',va='center',color=col,weight='bold')
+ax.set(yticks=range(4),yticklabels=['Популярность','Исходная ALS','Настроенная ALS','По жанру'],xlabel='Recall@10, %',xlim=(0,74))
+ax.grid(axis='x',alpha=.15)
+fig.tight_layout()
+fig.savefig(out/'metrics.png',dpi=180)

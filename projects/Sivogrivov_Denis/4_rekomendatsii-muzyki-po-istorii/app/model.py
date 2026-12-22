@@ -1,11 +1,15 @@
 """Implicit-feedback ALS, with a popularity strategy and optional implicit backend."""
 from collections import defaultdict
 import numpy as np
+import json
+from pathlib import Path
+
+PARAMS = json.loads(Path(__file__).with_name("als_params.json").read_text())
 
 def strength(e):
     return min(1.0, max(0.0, e['listened_sec']/e['duration_sec']))
 
-def fit_numpy(matrix, factors=16, iterations=12, regularization=.3, alpha=20, seed=42):
+def checkpoints(matrix, factors=16, iterations=12, regularization=.3, alpha=20, seed=42):
     # Hu, Koren, Volinsky weighted implicit feedback objective.
     rng = np.random.default_rng(seed)
     p = (matrix > 0).astype(float)
@@ -20,7 +24,16 @@ def fit_numpy(matrix, factors=16, iterations=12, regularization=.3, alpha=20, se
         X = solve(p,c,Y)
         Y = solve(p.T,c.T,X)
         losses.append(float(np.sum(c*(p-X@Y.T)**2)+regularization*(np.sum(X**2)+np.sum(Y**2))))
-    return X,Y,losses
+        yield X, Y, losses[-1]
+
+
+def fit_numpy(matrix, factors=16, iterations=12, regularization=.3, alpha=20, seed=42):
+    if iterations < 1:
+        raise ValueError("iterations must be positive")
+    losses = []
+    for X, Y, loss in checkpoints(matrix, factors, iterations, regularization, alpha, seed):
+        losses.append(loss)
+    return X, Y, losses
 
 class PopularityStrategy:
     def fit(self, matrix):
@@ -30,18 +43,19 @@ class PopularityStrategy:
         return self.popular.copy()
 
 class ALSStrategy:
-    def __init__(self, backend='numpy'):
+    def __init__(self, backend='numpy', params=None):
+        self.params = PARAMS if params is None else params
         self.backend=backend
         self.losses=[]
     def fit(self,matrix):
         if self.backend == 'implicit':
             from implicit.als import AlternatingLeastSquares
             from scipy.sparse import csr_matrix
-            model=AlternatingLeastSquares(factors=16,regularization=.3,alpha=20,iterations=12,random_state=42,num_threads=2)
+            model=AlternatingLeastSquares(factors=16,regularization=self.params["regularization"],alpha=20,iterations=self.params["iterations"],random_state=42,num_threads=2)
             model.fit(csr_matrix(matrix,dtype=np.float32),show_progress=False)
             self.X,self.Y=model.user_factors,model.item_factors
         elif self.backend=='numpy':
-            self.X,self.Y,self.losses=fit_numpy(matrix)
+            self.X,self.Y,self.losses=fit_numpy(matrix, **self.params)
         else:
             raise ValueError('Unknown model backend')
         return self
@@ -50,13 +64,13 @@ class ALSStrategy:
 
 class StrategyFactory:
     @staticmethod
-    def create(name,backend='numpy'):
+    def create(name,backend='numpy',params=None):
         if name=='popularity': return PopularityStrategy()
-        if name=='als': return ALSStrategy(backend)
+        if name=='als': return ALSStrategy(backend,params)
         raise ValueError('Unknown strategy')
 
 class Recommender:
-    def __init__(self,tracks,events,backend='numpy',strategy='als'):
+    def __init__(self,tracks,events,backend='numpy',strategy='als',params=None):
         self.tracks=sorted(tracks,key=lambda x:x['track_id'])
         self.items={t['track_id']:i for i,t in enumerate(self.tracks)}
         self.users={u:i for i,u in enumerate(sorted(set(e['user_id'] for e in events)))}
@@ -69,7 +83,7 @@ class Recommender:
             s=strength(e)
             if s>=.3: self.matrix[self.users[e['user_id']],j]+=s
         self.baseline=PopularityStrategy().fit(self.matrix)
-        self.model=StrategyFactory.create(strategy,backend)
+        self.model=StrategyFactory.create(strategy,backend,params)
         if self.users and self.matrix.size:
             self.model.fit(self.matrix)
         self.strategy=strategy
